@@ -1,0 +1,32 @@
+name: Build Sing-Box Nano
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone sing-box
+        uses: actions/checkout@v4
+        with:
+          repository: SagerNet/sing-box
+
+      - name: Install Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '>=1.22.0'
+
+      - name: Build Custom Nano Core
+        run: |
+          GOOS=linux GOARCH=mipsle GOMIPS=softfloat CGO_ENABLED=0 go build -v -trimpath -ldflags="-s -w -buildid=" -tags "with_quic,with_utls" -o sing-box ./cmd/sing-box
+
+      - name: Compress with UPX
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y upx-ucl
+          upx --best --lzma sing-box
+
+      - name: Upload Finished File
+        uses: actions/upload-artifact@v4
+        with:
+          name: sing-box-nano-mipsle
+          path: sing-box
